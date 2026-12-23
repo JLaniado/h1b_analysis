@@ -152,6 +152,9 @@
   .opt .opt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .opt .opt-n { font-size: 12px; color: var(--fg3); }
   .opt.zero { opacity: 0.45; }
+  .opt.wrap { align-items: start; }
+  .opt.wrap input { margin-top: 3px; }
+  .opt.wrap .opt-name { white-space: normal; }
   .toggle-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13px; color: var(--fg); }
   .toggle-row input { margin: 3px 0 0; width: 15px; height: 15px; flex-shrink: 0; }
 
@@ -349,8 +352,8 @@
       <div class="filter-group">
         <span class="filter-label">How close to an MBA role</span>
         <div class="checklist">
-          <label class="opt"><input type="checkbox" id="tier-core" checked><span class="opt-name">Core: management and business roles</span><span class="opt-n tnum" id="n-tier-core"></span></label>
-          <label class="opt"><input type="checkbox" id="tier-adjacent" checked><span class="opt-name">Adjacent: business-facing analytics and tech</span><span class="opt-n tnum" id="n-tier-adjacent"></span></label>
+          <label class="opt wrap"><input type="checkbox" id="tier-core" checked><span class="opt-name">Core: management and business roles</span><span class="opt-n tnum" id="n-tier-core"></span></label>
+          <label class="opt wrap"><input type="checkbox" id="tier-adjacent" checked><span class="opt-name">Adjacent: business-facing analytics and tech</span><span class="opt-n tnum" id="n-tier-adjacent"></span></label>
         </div>
       </div>
 
@@ -901,7 +904,10 @@ function barChart(id, labels, values, onPick, opts = {}) {
       scales: {
         x: {
           grid: { color: opts.vertical ? "transparent" : v("--line"), drawTicks: false }, border: { display: false },
-          ticks: { color: v("--fg3"), padding: 8, font: { family: "Inter", size: 11 }, callback: opts.vertical ? undefined : (val) => fmtCompact(val) },
+          ticks: {
+            color: opts.vertical ? v("--fg2") : v("--fg3"), padding: 8, font: { family: "Inter", size: opts.vertical ? 12 : 11 },
+            callback: function (val) { return opts.vertical ? this.getLabelForValue(val) : fmtCompact(val); },
+          },
         },
         y: {
           grid: { color: opts.vertical ? v("--line") : "transparent", drawTicks: false }, border: { display: false },
@@ -910,7 +916,7 @@ function barChart(id, labels, values, onPick, opts = {}) {
             callback: function (val) {
               if (opts.vertical) return fmtCompact(val);
               const s = this.getLabelForValue(val);
-              const max = window.innerWidth < 600 ? 22 : 40;
+              const max = window.innerWidth < 600 ? 20 : (opts.maxLabel || 40);
               return s.length > max ? s.slice(0, max - 1) + "\u2026" : s;
             },
           },
@@ -928,6 +934,7 @@ function renderOccupations(bundle, rows, idx) {
   $("occ-panel-sub").textContent = state.keyword
     ? `Occupations that match "${resolvedKeyword()}". Pick a bar to narrow to one.`
     : "The occupations with the most matching filings. Pick a bar to filter by it.";
+  $("chart-occupations").parentElement.style.height = Math.max(140, top.length * 30 + 50) + "px";
   barChart("chart-occupations", top.map((t) => groups[t[0]].name), top.map((t) => t[1]), (i) => {
     state.keyword = groups[top[i][0]].name.toLowerCase();
     $("keyword").value = state.keyword;
@@ -943,7 +950,7 @@ function renderSectorsStates(bundle, rows, idx) {
     const s = sectorNames[topS[i][0]];
     if (state.sectors.has(s)) state.sectors.delete(s); else state.sectors.add(s);
     update();
-  });
+  }, { maxLabel: 26 });
   const topSt = topNMap(sumBy(rows.filter((r) => r[stateI] >= 0), (r) => r[stateI], (r) => r[filingsI]), 10);
   barChart("chart-states", topSt.map((t) => stateNames[t[0]]), topSt.map((t) => t[1]), (i) => {
     const s = stateNames[topSt[i][0]];
@@ -1186,6 +1193,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   buildSidebar();
   render();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
   let w = window.innerWidth;
   window.addEventListener("resize", debounce(() => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; render(); } }, 200));
 });
