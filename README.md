@@ -7,7 +7,9 @@ sponsorship, plus an interactive explorer built on top of it.
 **[Open the Sponsorship Explorer dashboard →](https://jlaniado.github.io/h1b_analysis/)**
 Filter H-1B and PERM filings by occupation keyword, industry, state, and wage level; see a
 ranked employer leaderboard with certification rate, real-new-position share, and H-1B→green-card
-pipeline status. (Also available as a [Claude Artifact](https://claude.ai/code/artifact/3e07185f-f13a-4454-bfe6-5bb776429ef6) — same page, private link.)
+pipeline status. Search by employer, click any bar or row to drill in, share a filtered view by
+its link (filters live in the URL), and download the employer table as CSV. The page is dark to
+match [jlaniado.com](https://jlaniado.com), where it is embedded. (Also available as a [Claude Artifact](https://claude.ai/code/artifact/3e07185f-f13a-4454-bfe6-5bb776429ef6) — same page, private link.)
 
 ## Data sources
 

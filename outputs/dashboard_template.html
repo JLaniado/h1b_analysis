@@ -1,379 +1,499 @@
-<title>Sponsorship Explorer</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>Sponsorship explorer</title>
+<meta name="theme-color" content="#100F0D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"></script>
 <style>
+  /* Dark only, in the same ink palette as jlaniado.com, so the page never flashes white
+     when it opens inside the portfolio. Depth comes from lightness, not shadows. */
   :root {
-    --ink: #16211D;
-    --paper: #F3F5EF;
-    --surface: #FFFFFF;
-    --surface-2: #EAEDE3;
-    --line: #D8DCD0;
-    --muted: #5C6760;
-    --accent: #1F5C4A;
-    --accent-strong: #123B2F;
-    --accent-soft: #DCEAE2;
-    --good: #2E7D46;
-    --warn: #93650E;
-    --bad: #AE3A2E;
-    --focus: #1F5C4A;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --ink: #E7ECE5;
-      --paper: #10150F;
-      --surface: #171D16;
-      --surface-2: #1F2A1E;
-      --line: #2B362C;
-      --muted: #9AA79E;
-      --accent: #5FC996;
-      --accent-strong: #83DFB4;
-      --accent-soft: #1E3A2C;
-      --good: #57C77D;
-      --warn: #D9A441;
-      --bad: #E5776B;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --ink: #E7ECE5;
-    --paper: #10150F;
-    --surface: #171D16;
-    --surface-2: #1F2A1E;
-    --line: #2B362C;
-    --muted: #9AA79E;
-    --accent: #5FC996;
-    --accent-strong: #83DFB4;
-    --accent-soft: #1E3A2C;
-    --good: #57C77D;
+    --bg: #100F0D;
+    --surface: #171613;
+    --raised: #201E1A;
+    --raised-2: #2A2823;
+    --fg: #EFE9DE;
+    --fg2: #ABA498;
+    --fg3: #878074;
+    --line: rgba(239, 233, 222, 0.10);
+    --line2: rgba(239, 233, 222, 0.18);
+    --accent: #EA6A47;
+    --wash: rgba(234, 106, 71, 0.14);
+    --bar: #6E685E;
+    --good: #7FBF95;
     --warn: #D9A441;
-    --bad: #E5776B;
+    --bad: #EF7D6B;
+    --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
     color-scheme: dark;
+    accent-color: var(--accent);
+    caret-color: var(--accent);
+    scrollbar-color: rgba(239, 233, 222, 0.22) var(--bg);
   }
 
   * { box-sizing: border-box; }
+  html { background: var(--bg); }
   body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
     font-size: 14px;
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 { font-family: "IBM Plex Serif", Georgia, serif; text-wrap: balance; margin: 0; }
-  .mono, .tnum { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-  a { color: var(--accent); }
+  h1, h2, h3, p { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: var(--accent); color: var(--bg); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .tnum { font-variant-numeric: tabular-nums lining-nums; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   .app {
     display: grid;
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 300px minmax(0, 1fr);
     min-height: 100vh;
   }
-  @media (max-width: 860px) {
-    .app { grid-template-columns: 1fr; }
-  }
 
-  /* ---------- Header ---------- */
+  /* ---------- header ---------- */
   .topbar {
     grid-column: 1 / -1;
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-    padding: 20px 28px;
+    gap: 24px;
+    padding: 28px 32px 24px;
     border-bottom: 1px solid var(--line);
-    background: var(--surface);
     flex-wrap: wrap;
   }
-  .topbar h1 { font-size: 22px; font-weight: 600; }
-  .topbar .kicker {
-    display: block;
-    font-family: "IBM Plex Sans", sans-serif;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-  .topbar .sub { color: var(--muted); font-size: 13px; max-width: 46ch; }
-  .dataset-toggle {
+  .topbar h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
+  .topbar .sub { margin-top: 10px; color: var(--fg2); font-size: 14px; max-width: 56ch; text-wrap: pretty; }
+  .dataset { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .seg {
     display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    background: var(--raised);
     border: 1px solid var(--line);
-    border-radius: 8px;
-    overflow: hidden;
-    flex-shrink: 0;
+    border-radius: 10px;
   }
-  .dataset-toggle button {
-    appearance: none;
-    border: none;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-weight: 600;
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--fg2);
+    font-weight: 500;
     font-size: 13px;
-    padding: 10px 16px;
-    cursor: pointer;
+    padding: 8px 14px;
+    border-radius: 7px;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
   }
-  .dataset-toggle button + button { border-left: 1px solid var(--line); }
-  .dataset-toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-  .dataset-toggle button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .dataset .what { font-size: 12px; color: var(--fg3); max-width: 34ch; text-align: right; }
 
-  /* ---------- Sidebar ---------- */
+  /* ---------- filters ---------- */
   .sidebar {
-    padding: 24px 20px;
+    padding: 24px 24px 40px;
     border-right: 1px solid var(--line);
-    background: var(--surface);
   }
-  @media (max-width: 860px) {
-    .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
-  }
-  .filter-group { margin-bottom: 22px; }
-  .filter-group > label, .filter-group > .label {
-    display: block;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 8px;
-    font-weight: 600;
-  }
-  .search-box {
+  .filters-toggle { display: none; }
+  .filter-group { padding: 18px 0; border-top: 1px solid var(--line); }
+  .filter-group:first-of-type { border-top: 0; padding-top: 0; }
+  .filter-label { display: block; font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .field {
     width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line2);
     border-radius: 8px;
-    background: var(--paper);
-    color: var(--ink);
-    font: inherit;
+    background: var(--surface);
+    color: var(--fg);
+    transition: border-color 160ms var(--ease);
   }
-  .search-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .field::placeholder { color: var(--fg3); }
+  .field:hover { border-color: rgba(239, 233, 222, 0.3); }
+  .field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--wash); }
+  .field.small { height: 32px; font-size: 13px; margin-bottom: 8px; }
+  .hint { font-size: 12px; color: var(--fg3); margin-top: 8px; line-height: 1.5; }
+  .hint button { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line2); font-size: inherit; }
+  .hint button:hover { text-decoration-color: var(--accent); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip {
     font-size: 12px;
     padding: 5px 10px;
     border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--muted);
+    border: 1px solid var(--line2);
+    background: transparent;
+    color: var(--fg2);
+    transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .chip:hover { border-color: var(--fg3); color: var(--fg); }
+  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); background: var(--wash); }
+
+  .checklist { display: flex; flex-direction: column; gap: 2px; }
+  .checklist.scroll { max-height: 216px; overflow-y: auto; padding-right: 4px; }
+  .opt {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--fg2);
+    padding: 5px 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
     cursor: pointer;
   }
-  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .opt:hover { background: var(--raised); color: var(--fg); }
+  .opt input { width: 15px; height: 15px; margin: 0; }
+  .opt input:checked ~ .opt-name { color: var(--fg); }
+  .opt .opt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt .opt-n { font-size: 12px; color: var(--fg3); }
+  .opt.zero { opacity: 0.45; }
+  .toggle-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13px; color: var(--fg); }
+  .toggle-row input { margin: 3px 0 0; width: 15px; height: 15px; flex-shrink: 0; }
 
-  .checklist { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
-  .checklist label {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 13px; cursor: pointer; padding: 3px 0;
+  /* ---------- main ---------- */
+  .main { padding: 24px 32px 64px; min-width: 0; max-width: 1240px; }
+
+  .active-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 20px; }
+  .active-bar .summary { font-size: 13px; color: var(--fg2); margin-right: 4px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; padding: 5px 6px 5px 10px; border-radius: 999px;
+    background: var(--raised); border: 1px solid var(--line); color: var(--fg);
   }
-  .checklist input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
-  .filter-scroll::-webkit-scrollbar { width: 6px; }
-  .filter-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
-
-  .reset-link {
-    font-size: 12px; color: var(--muted); background: none; border: none;
-    text-decoration: underline; cursor: pointer; padding: 0; font-family: inherit;
-  }
-  .reset-link:hover { color: var(--accent); }
-
-  /* ---------- Main ---------- */
-  .main { padding: 24px 28px 60px; max-width: 1180px; }
+  .pill button { border: 0; background: transparent; color: var(--fg3); width: 18px; height: 18px; border-radius: 50%; line-height: 1; padding: 0; display: inline-grid; place-items: center; }
+  .pill button:hover { color: var(--fg); background: var(--raised-2); }
+  .text-btn { border: 0; background: none; padding: 4px 2px; font-size: 12px; color: var(--fg2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line2); }
+  .text-btn:hover { color: var(--fg); text-decoration-color: var(--accent); }
 
   .kpi-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-  .kpi {
-    background: var(--surface);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--surface);
+    margin-bottom: 20px;
+    overflow: hidden;
   }
-  .kpi .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; }
-  .kpi .kpi-value { font-size: 26px; font-weight: 600; font-family: "IBM Plex Mono", monospace; }
-  .kpi .kpi-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi { padding: 18px 20px; border-left: 1px solid var(--line); min-width: 0; }
+  .kpi:first-child { border-left: 0; }
+  .kpi .kpi-label { font-size: 13px; color: var(--fg2); }
+  .kpi .kpi-value { font-family: var(--serif); font-size: 40px; line-height: 1.05; margin-top: 8px; font-variant-numeric: lining-nums; }
+  .kpi .kpi-note { font-size: 12px; color: var(--fg3); margin-top: 6px; }
+  .kpi.lead .kpi-value { color: var(--accent); }
 
   .panel {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 20px 22px;
+    border-radius: 14px;
+    padding: 22px 24px;
     margin-bottom: 20px;
+    min-width: 0;
   }
-  .panel h2 { font-size: 16px; margin-bottom: 4px; }
-  .panel .panel-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; max-width: 68ch; }
-  .panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 760px) { .panel-grid { grid-template-columns: 1fr; } }
-  .chart-wrap { position: relative; height: 320px; }
-  .chart-wrap.short { height: 240px; }
+  .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .panel h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; }
+  .panel .panel-sub { font-size: 13px; color: var(--fg2); margin-top: 6px; max-width: 70ch; text-wrap: pretty; }
+  .panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .panel-grid .panel { margin-bottom: 0; }
+  .grid-wrap { margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 340px; }
+  .chart-wrap.short { height: 260px; }
+  .chart-note { font-size: 12px; color: var(--fg3); margin-top: 10px; }
 
+  .yoy-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .yoy-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--raised); }
+  .yoy-card .yoy-tier { font-size: 13px; color: var(--fg2); }
+  .yoy-card .yoy-change { font-family: var(--serif); font-size: 34px; line-height: 1.1; margin-top: 4px; }
+  .yoy-change.up { color: var(--good); }
+  .yoy-change.down { color: var(--bad); }
+  .yoy-card .yoy-detail { font-size: 12px; color: var(--fg3); margin-top: 2px; }
+
+  /* ---------- leaderboard ---------- */
+  .table-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .table-tools .field { width: 240px; height: 36px; font-size: 13px; }
+  .btn {
+    height: 36px; padding: 0 14px; border-radius: 8px;
+    border: 1px solid var(--line2); background: transparent; color: var(--fg);
+    font-size: 13px; font-weight: 500;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+  .btn:hover { background: var(--raised); border-color: rgba(239, 233, 222, 0.3); }
+  .table-scroll { overflow-x: auto; margin: 0 -24px; padding: 0 24px; }
   table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .table-scroll { overflow-x: auto; }
-  table.data-table th, table.data-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-  table.data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); cursor: pointer; user-select: none; }
-  table.data-table th:hover { color: var(--accent); }
-  table.data-table td.num, table.data-table th.num { text-align: right; font-family: "IBM Plex Mono", monospace; }
-  table.data-table tbody tr:hover { background: var(--surface-2); }
-
-  .badge {
-    display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 7px;
-    border-radius: 999px; letter-spacing: 0.02em;
+  .data-table th, .data-table td { padding: 10px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  .data-table th { font-weight: 500; color: var(--fg3); font-size: 12px; padding-top: 0; }
+  .data-table th button {
+    border: 0; background: none; padding: 0; color: inherit; font-weight: inherit; font-size: inherit;
+    display: inline-flex; align-items: center; gap: 4px;
   }
-  .badge.pipeline { background: var(--accent-soft); color: var(--accent-strong); }
-  .badge.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
-  .badge.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
-  .badge-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .data-table th button:hover { color: var(--fg); }
+  .data-table th[aria-sort] button { color: var(--fg); }
+  .data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .data-table th.num button { flex-direction: row-reverse; }
+  .data-table tbody tr { cursor: pointer; transition: background-color 120ms var(--ease); }
+  .data-table tbody tr:hover { background: var(--raised); }
+  .data-table tbody tr.is-picked { background: var(--wash); }
+  .data-table td.rank { color: var(--fg3); width: 1%; padding-right: 2px; }
+  .data-table td.emp { color: var(--fg); font-weight: 500; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  .mix-cell { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .mix-bar { width: 44px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
+  .mix-bar i { display: block; height: 100%; background: var(--fg2); }
+  .table-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; font-size: 12px; color: var(--fg3); }
 
-  .rate-pill { display: inline-flex; align-items: center; gap: 5px; }
-  .rate-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
+  .badge.pipeline { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .badge.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+  .badge-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .rate-pill { display: inline-flex; align-items: center; gap: 6px; }
+  .rate-dot { width: 7px; height: 7px; border-radius: 1.5px; flex-shrink: 0; }
   .rate-dot.good { background: var(--good); }
   .rate-dot.warn { background: var(--warn); }
   .rate-dot.bad { background: var(--bad); }
+  .legend-row { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--fg3); }
+  .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
 
-  .yoy-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-  .yoy-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .yoy-card .yoy-tier { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-  .yoy-card .yoy-change { font-family: "IBM Plex Mono", monospace; font-size: 22px; font-weight: 600; margin-top: 4px; }
-  .yoy-change.up { color: var(--good); }
-  .yoy-change.down { color: var(--bad); }
-  .yoy-card .yoy-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .empty-state { padding: 40px 10px; text-align: center; color: var(--fg2); font-size: 14px; }
+  .empty-state button { margin-top: 12px; }
 
-  .empty-state { padding: 40px 10px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  .caveats { color: var(--fg2); font-size: 13px; }
+  .caveats ul { margin: 12px 0 0; padding-left: 18px; }
+  .caveats li { margin-bottom: 8px; max-width: 90ch; }
+  .caveats strong { color: var(--fg); font-weight: 500; }
+  .footer-meta { font-size: 12px; color: var(--fg3); margin-top: 16px; }
 
-  .caveats { font-size: 12.5px; color: var(--muted); }
-  .caveats ul { margin: 8px 0 0; padding-left: 18px; }
-  .caveats li { margin-bottom: 6px; }
-  .footer-meta { font-size: 11.5px; color: var(--muted); margin-top: 18px; }
+  .tip-box {
+    position: fixed; z-index: 10; pointer-events: none;
+    background: var(--raised-2); border: 1px solid var(--line2); color: var(--fg);
+    font-size: 12px; padding: 6px 10px; border-radius: 6px;
+  }
 
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi:nth-child(3) { border-left: 0; }
+    .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .panel-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .topbar { padding: 20px 16px 18px; align-items: flex-start; }
+    .topbar h1 { font-size: 32px; }
+    .dataset { align-items: flex-start; }
+    .dataset .what { text-align: left; }
+    .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px; }
+    .filters-toggle {
+      display: flex; width: 100%; justify-content: space-between; align-items: center;
+      height: 44px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line2); background: var(--surface); color: var(--fg); font-weight: 500;
+    }
+    .filters-toggle .chev { transition: transform 200ms var(--ease); color: var(--fg3); }
+    .sidebar.is-open .filters-toggle .chev { transform: rotate(180deg); }
+    .filters-body { display: none; padding-top: 16px; }
+    .sidebar.is-open .filters-body { display: block; }
+    .main { padding: 20px 16px 48px; }
+    .yoy-row { grid-template-columns: minmax(0, 1fr); }
+    .table-tools .field { width: 100%; }
+    .table-tools { width: 100%; }
+    .table-scroll { margin: 0 -24px; }
+    .panel { padding: 18px 16px; }
+    .table-scroll { margin: 0 -16px; padding: 0 16px; }
+    .kpi .kpi-value { font-size: 32px; }
+  }
+  @media (max-width: 420px) {
+    .kpi-row { grid-template-columns: minmax(0, 1fr); }
+    .kpi { border-left: 0; border-top: 1px solid var(--line); }
+    .kpi:first-child { border-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 1ms !important; }
+  }
 </style>
 
 <div class="app">
   <header class="topbar">
     <div>
-      <span class="kicker">DOL FY2025–FY2026 Q3 disclosure data</span>
-      <h1>Sponsorship Explorer</h1>
-      <p class="sub">Filter H-1B (LCA) and green-card (PERM) filings by occupation, industry, state, and wage level to find where international MBA sponsorship actually concentrates.</p>
+      <h1>Sponsorship explorer</h1>
+      <p class="sub">Which employers file visa paperwork for MBA-type roles, and for which jobs. Built on Department of Labor disclosure data, full FY2025 and FY2026 through Q3.</p>
     </div>
-    <div class="dataset-toggle" role="group" aria-label="Choose dataset">
-      <button id="btn-lca" aria-pressed="true" onclick="setDataset('lca')">H-1B (LCA)</button>
-      <button id="btn-perm" aria-pressed="false" onclick="setDataset('perm')">Green card (PERM)</button>
+    <div class="dataset">
+      <div class="seg" role="group" aria-label="Choose the filing type">
+        <button type="button" id="btn-lca" aria-pressed="true">H-1B filings</button>
+        <button type="button" id="btn-perm" aria-pressed="false">Green card filings</button>
+      </div>
+      <p class="what" id="dataset-what"></p>
     </div>
   </header>
 
-  <aside class="sidebar">
-    <div class="filter-group">
-      <label for="keyword">Occupation keyword</label>
-      <input id="keyword" class="search-box" type="text" placeholder="e.g. financial risk, market research…" oninput="onKeywordInput()">
-      <p class="hint">Matches DOL's standardized occupation titles within the tiers below — not free-text job titles. A search like "credit risk" or "data scientist" won't match; try "financial risk" or "business intelligence" instead.</p>
-      <div class="chip-row" id="example-chips"></div>
-    </div>
+  <aside class="sidebar" id="sidebar" aria-label="Filters">
+    <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-body">
+      <span id="filters-toggle-text">Filters</span>
+      <svg class="chev" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <div class="filters-body" id="filters-body">
+      <div class="filter-group">
+        <label class="filter-label" for="keyword">Role</label>
+        <input id="keyword" class="field" type="search" placeholder="Try financial risk or marketing" autocomplete="off" spellcheck="false">
+        <p class="hint" id="keyword-hint">Searches DOL's standard occupation titles, not the job titles employers post.</p>
+        <div class="chip-row" id="example-chips"></div>
+      </div>
 
-    <div class="filter-group">
-      <span class="label">MBA-relevance tier</span>
-      <div class="checklist">
-        <label><input type="checkbox" id="tier-core" checked onchange="onFilterChange()"> Core (management &amp; business roles)</label>
-        <label><input type="checkbox" id="tier-adjacent" checked onchange="onFilterChange()"> Adjacent (business-facing tech/analytics)</label>
+      <div class="filter-group">
+        <label class="filter-label" for="employer">Employer</label>
+        <input id="employer" class="field" type="search" placeholder="Try Amazon or Deloitte" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">How close to an MBA role</span>
+        <div class="checklist">
+          <label class="opt"><input type="checkbox" id="tier-core" checked><span class="opt-name">Core: management and business roles</span><span class="opt-n tnum" id="n-tier-core"></span></label>
+          <label class="opt"><input type="checkbox" id="tier-adjacent" checked><span class="opt-name">Adjacent: business-facing analytics and tech</span><span class="opt-n tnum" id="n-tier-adjacent"></span></label>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label class="toggle-row"><input type="checkbox" id="first-time-only"><span><span id="first-time-text">Only first-time hires</span><span class="hint" id="first-time-hint" style="display:block;margin-top:4px"></span></span></label>
+      </div>
+
+      <div class="filter-group" id="wage-group">
+        <span class="filter-label">Wage level</span>
+        <div class="checklist" id="wage-level-list"></div>
+        <p class="hint">DOL's level I is entry, IV is the most experienced.</p>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="sector-find">Industry</label>
+        <input id="sector-find" class="field small" type="search" placeholder="Find an industry" autocomplete="off">
+        <div class="checklist scroll" id="sector-list"></div>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="state-find">Worksite state</label>
+        <input id="state-find" class="field small" type="search" placeholder="Find a state, like NY" autocomplete="off">
+        <div class="checklist scroll" id="state-list"></div>
       </div>
     </div>
-
-    <div class="filter-group">
-      <span class="label" id="wage-level-label">Wage level (I = entry … IV = expert)</span>
-      <div class="checklist" id="wage-level-list"></div>
-    </div>
-
-    <div class="filter-group">
-      <span class="label">Industry sector</span>
-      <div class="checklist filter-scroll" id="sector-list"></div>
-    </div>
-
-    <div class="filter-group">
-      <span class="label">Worksite state</span>
-      <div class="checklist filter-scroll" id="state-list"></div>
-    </div>
-
-    <div class="filter-group">
-      <label id="first-time-label"><input type="checkbox" id="first-time-only" onchange="onFilterChange()"> <span id="first-time-text">Show only first-time hires</span></label>
-      <p class="hint" id="first-time-hint"></p>
-    </div>
-
-    <button class="reset-link" onclick="resetFilters()">Reset all filters</button>
   </aside>
 
-  <main class="main">
-    <section class="kpi-row" id="kpi-row"></section>
+  <main class="main" id="main">
+    <div class="active-bar" id="active-bar" aria-live="polite"></div>
+
+    <section class="kpi-row" id="kpi-row" aria-label="Summary"></section>
 
     <section class="panel">
-      <h2>Is sponsorship growing or shrinking?</h2>
-      <p class="panel-sub">Fixed year-over-year view (Q1–Q3 of each fiscal year, so FY2026's partial year compares fairly) — not affected by the filters above.</p>
-      <div class="yoy-row" id="yoy-row"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Top occupations</h2>
-      <p class="panel-sub" id="occ-panel-sub">Matched filings by SOC occupation title, under the current filters.</p>
-      <div class="chart-wrap"><canvas id="chart-occupations"></canvas></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-grid">
+      <div class="panel-head">
         <div>
-          <h2>Top industries</h2>
-          <p class="panel-sub">By 2-digit NAICS sector.</p>
-          <div class="chart-wrap short"><canvas id="chart-sectors"></canvas></div>
+          <h2>Employers</h2>
+          <p class="panel-sub" id="table-sub">Ranked by filings that match your filters. Pick a row to see only that employer everywhere on the page.</p>
         </div>
-        <div>
-          <h2>Top states</h2>
-          <p class="panel-sub">Filing volume by worksite state.</p>
-          <div class="chart-wrap short"><canvas id="chart-states"></canvas></div>
+        <div class="table-tools">
+          <button type="button" class="btn" id="csv-btn">Download CSV</button>
         </div>
       </div>
-    </section>
-
-    <section class="panel" id="wage-level-panel">
-      <h2>Wage-level mix</h2>
-      <p class="panel-sub">DOL's own I–IV classification of experience/responsibility expected — the closest available proxy for seniority, since no applicant-experience field exists in this data.</p>
-      <div class="chart-wrap short"><canvas id="chart-wagelevels"></canvas></div>
-    </section>
-
-    <section class="panel">
-      <h2>Employer leaderboard</h2>
-      <p class="panel-sub">Ranked by matched filings under current filters. <strong>Mix</strong> is that employer's overall share of filings that are MBA-relevant (any tier) — a small employer at 100% mix is a stronger lead than a huge filer where business roles are a rounding error. Click a column to sort.</p>
       <div class="table-scroll">
         <table class="data-table" id="employer-table">
+          <caption class="visually-hidden">Employers ranked by matching filings</caption>
           <thead id="employer-thead"></thead>
           <tbody id="employer-tbody"></tbody>
         </table>
       </div>
-      <div class="empty-state" id="employer-empty" style="display:none;">No employers match the current filters — try widening your keyword or clearing a filter.</div>
+      <div class="empty-state" id="employer-empty" hidden>
+        <p>No employers match these filters.</p>
+        <button type="button" class="btn" id="empty-reset">Clear all filters</button>
+      </div>
+      <div class="table-foot">
+        <div class="legend-row">
+          <span><span class="rate-dot good"></span>Certified 90% or more</span>
+          <span><span class="rate-dot warn"></span>70 to 90%</span>
+          <span><span class="rate-dot bad"></span>Under 70%</span>
+          <span><span class="badge pipeline">H-1B to green card</span>files both</span>
+        </div>
+        <button type="button" class="btn" id="more-btn" hidden>Show 25 more</button>
+      </div>
     </section>
 
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Roles</h2>
+          <p class="panel-sub" id="occ-panel-sub">The occupations with the most matching filings. Pick a bar to filter by it.</p>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-occupations" role="img" aria-label="Matching filings by occupation"></canvas></div>
+    </section>
+
+    <div class="panel-grid grid-wrap">
+      <section class="panel">
+        <h2>Industries</h2>
+        <p class="panel-sub">By NAICS sector. Pick a bar to filter.</p>
+        <div class="chart-wrap short" style="margin-top:16px"><canvas id="chart-sectors" role="img" aria-label="Matching filings by industry"></canvas></div>
+      </section>
+      <section class="panel">
+        <h2>States</h2>
+        <p class="panel-sub">By worksite state. Pick a bar to filter.</p>
+        <div class="chart-wrap short" style="margin-top:16px"><canvas id="chart-states" role="img" aria-label="Matching filings by state"></canvas></div>
+      </section>
+    </div>
+
+    <div class="panel-grid grid-wrap">
+      <section class="panel" id="wage-level-panel">
+        <h2>Wage levels</h2>
+        <p class="panel-sub">DOL's I to IV scale for the experience a role expects, the closest thing to seniority in this data.</p>
+        <div class="chart-wrap short" style="margin-top:16px"><canvas id="chart-wagelevels" role="img" aria-label="Matching filings by wage level"></canvas></div>
+      </section>
+      <section class="panel">
+        <h2>Growing or shrinking</h2>
+        <p class="panel-sub">Filings in Q1 to Q3 of each fiscal year, so the partial FY2026 compares fairly. This view ignores your filters.</p>
+        <div class="yoy-row" id="yoy-row" style="margin-top:16px"></div>
+      </section>
+    </div>
+
     <section class="panel caveats">
-      <h2 style="font-size:14px;">Reading this responsibly</h2>
+      <h2>How to read this</h2>
       <ul>
-        <li><strong>PERM ≠ "will sponsor an outside hire."</strong> ~86% of PERM filings are green-card conversions for someone <em>already</em> employed there, not offers to outside candidates — and that share is even higher among the large repeat filers this dashboard covers (the smaller, one-off filers not shown here skew more external). Check "Show only external hires" to see just that minority.</li>
-        <li><strong>"First-time hire" (H-1B) = a new position, or an H-1B transfer in from another employer, or a new concurrent position</strong> — all three mean the worker is joining this employer for the first time. It excludes extensions and petition amendments for someone already there. Check "Show only first-time hires" to filter to just those.</li>
-        <li><strong>Wage level is a role proxy, not an employer's actual bar.</strong> Two employers filing "Level II" for the same title can still have very different real hiring bars.</li>
-        <li><strong>MBA-relevance tiers are a heuristic</strong> (SOC code + title matching), not a real minimum-degree field, and <strong>this explorer only covers occupations in the core/adjacent tiers</strong> — technical titles like "Data Scientists" or "Software Developers" are excluded here even though a business-analytics or quant background might realistically target them. If that's your profile, treat this tool as one input, not the full picture, and cross-check DOL's LCA/PERM disclosure data directly for those titles.</li>
-        <li><strong>Employer names are canonicalized and known multi-subsidiary brands are rolled up</strong> (e.g. Amazon's, Goldman Sachs's, and Deloitte's legal entities all combine into one row) — but this covers a manually-reviewed list of ~20 major employers, not every subsidiary in the dataset.</li>
-        <li>Averages shown are means of annualized wage, not medians (only sums/counts are pre-aggregated for performance) — treat them as directional.</li>
+        <li><strong>Green card filings rarely mean an outside hire.</strong> About 86% are for someone the employer already has on staff, and the share is higher still among the large repeat filers shown here. Tick "Only outside hires" to see the rest.</li>
+        <li><strong>A first-time H-1B hire</strong> is a new position, a transfer in from another employer, or a new concurrent job. All three mean the person is joining this employer. Extensions and amendments for current staff are left out.</li>
+        <li><strong>Wage level describes the role, not the employer's bar.</strong> Two employers filing level II for the same title can hire very differently.</li>
+        <li><strong>Core and adjacent are a heuristic</strong> built from occupation codes and titles, not a degree requirement. Technical titles such as data scientist or software developer are not in this explorer, so if that is your target, check DOL's files directly.</li>
+        <li><strong>Employer names are cleaned and about 20 large brands are rolled up</strong>, so Amazon's, Goldman Sachs's, and Deloitte's legal entities each show as one row. Smaller groups of subsidiaries are not merged.</li>
+        <li><strong>Average wage is a mean of annual wages</strong>, not a median, so read it as directional.</li>
       </ul>
       <p class="footer-meta" id="footer-meta"></p>
     </section>
   </main>
 </div>
+<div class="tip-box" id="tip" hidden></div>
 
 <script>
 const DATA = /*__DASHBOARD_DATA__*/;
 
-const EXAMPLE_KEYWORDS = [
-  "financial risk", "management analyst", "business intelligence", "project manager",
-  "marketing manager", "supply chain", "market research", "human resources",
-];
+const EXAMPLE_KEYWORDS = ["financial risk", "management analyst", "business intelligence", "marketing manager", "supply chain", "market research", "human resources", "project management"];
 
-let state = {
+// Free-text phrases people type that DOL files under a different standard title.
+const KEYWORD_SYNONYMS = {
+  "credit risk": "financial risk",
+  "consultant": "management analyst",
+  "consulting": "management analyst",
+  "strategy": "management analyst",
+  "hr": "human resources",
+  "bi": "business intelligence",
+  "analytics": "business intelligence",
+  "finance": "financial",
+  "investment banking": "financial and investment",
+  "product manager": null,
+  "data scientist": null,
+  "software engineer": null,
+  "software developer": null,
+};
+
+const state = {
   dataset: "lca",
   keyword: "",
+  employer: "",
+  pickedEmployer: null,
   tiers: { core: true, adjacent: true },
   sectors: new Set(),
   states: new Set(),
@@ -381,280 +501,420 @@ let state = {
   firstTimeOnly: false,
   sortCol: "filings",
   sortDir: "desc",
+  limit: 25,
 };
 
-let charts = {};
+const charts = {};
+let lastTable = [];
+
+const $ = (id) => document.getElementById(id);
+const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
+const fmtPct = (n) => (n * 100).toFixed(1) + "%";
+const fmtMoney = (n) => "$" + Math.round(n).toLocaleString("en-US");
+const fmtCompact = (n) => n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : fmtInt(n);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function currentBundle() { return DATA[state.dataset]; }
 
-function fieldIndex(name) {
-  return currentBundle().fact_fields.indexOf(name);
+/* ---------- occupation titles: one display name per job ----------
+   DOL's files spell the same title many ways ("Management Analysts", "MANAGEMENT ANALYSTS",
+   "Management Analyst", a typo, a truncated title). Group them under one key so a role
+   shows once in charts and search, under its most-filed spelling. */
+const TITLE_FIXES = { manger: "manager", anlaysts: "analysts", specialis: "specialists", marketing_research: "market_research", others: "other", operation: "operations" };
+function titleKey(t) {
+  let s = t.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  s = s.replace(/\bmarketing research\b/g, "market research");
+  return s.split(" ").map((w) => TITLE_FIXES[w] || w).map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) ? w.slice(0, -1) : w).join(" ");
 }
-
-function buildSidebar() {
-  const chipRow = document.getElementById("example-chips");
-  chipRow.innerHTML = "";
-  EXAMPLE_KEYWORDS.forEach(k => {
-    const chip = document.createElement("button");
-    chip.className = "chip";
-    chip.type = "button";
-    chip.textContent = k;
-    chip.onclick = () => { document.getElementById("keyword").value = k; state.keyword = k.toLowerCase(); onFilterChange(); };
-    chipRow.appendChild(chip);
+function buildOccupationGroups(bundle) {
+  if (bundle._groups) return bundle._groups;
+  const names = bundle.lookups.occupations;
+  const F = bundle.fact_fields, occI = F.indexOf("occ"), filI = F.indexOf("filings");
+  const volume = new Array(names.length).fill(0);
+  bundle.facts.forEach((r) => { volume[r[occI]] += r[filI]; });
+  const keys = names.map(titleKey);
+  // a truncated title ("...Retail, and F") joins the full title it starts
+  const sortedKeys = Array.from(new Set(keys)).sort((a, b) => b.length - a.length);
+  const canon = keys.map((k) => sortedKeys.find((full) => full !== k && full.startsWith(k) && k.length >= 30) || k);
+  const groupOf = new Map();
+  canon.forEach((k, i) => {
+    if (!groupOf.has(k)) groupOf.set(k, { key: k, members: [], best: i, volume: 0 });
+    const g = groupOf.get(k);
+    g.members.push(i);
+    g.volume += volume[i];
+    const isCaps = (s) => s === s.toUpperCase();
+    const better = (isCaps(names[g.best]) && !isCaps(names[i])) || (isCaps(names[g.best]) === isCaps(names[i]) && volume[i] > volume[g.best]);
+    if (better) g.best = i;
   });
-
-  const bundle = currentBundle();
-
-  const sectorList = document.getElementById("sector-list");
-  sectorList.innerHTML = "";
-  bundle.lookups.sectors.forEach(s => {
-    sectorList.appendChild(makeCheckbox("sector", s, state.sectors.has(s)));
-  });
-
-  const stateList = document.getElementById("state-list");
-  stateList.innerHTML = "";
-  bundle.lookups.states.forEach(s => {
-    stateList.appendChild(makeCheckbox("stateval", s, state.states.has(s)));
-  });
-
-  const wagePanel = document.getElementById("wage-level-panel");
-  const wageLabel = document.getElementById("wage-level-label");
-  const wageList = document.getElementById("wage-level-list");
-  wageList.innerHTML = "";
-  if (state.dataset === "lca") {
-    wagePanel.style.display = "";
-    document.getElementById("wage-level-label").parentElement.style.display = "";
-    bundle.wage_levels.forEach(w => {
-      wageList.appendChild(makeCheckbox("wagelevel", w, state.wageLevels.has(w)));
-    });
-  } else {
-    wagePanel.style.display = "none";
-    document.getElementById("wage-level-label").parentElement.style.display = "none";
-  }
-
-  document.getElementById("first-time-only").checked = state.firstTimeOnly;
-  if (state.dataset === "lca") {
-    document.getElementById("first-time-text").textContent = "Show only first-time hires";
-    document.getElementById("first-time-hint").textContent =
-      "Keeps new positions and H-1B transfers in from another employer; excludes extensions and amendments for someone already there.";
-  } else {
-    document.getElementById("first-time-text").textContent = "Show only external hires";
-    document.getElementById("first-time-hint").textContent =
-      "Keeps only filings where the worker was NOT already employed there — most PERM filings are green-card conversions for existing staff.";
-  }
+  const groups = Array.from(groupOf.values()).map((g) => ({ ...g, name: names[g.best] }));
+  const idxToGroup = new Array(names.length);
+  groups.forEach((g, gi) => g.members.forEach((m) => { idxToGroup[m] = gi; }));
+  bundle._groups = { groups, idxToGroup };
+  return bundle._groups;
 }
 
-function makeCheckbox(group, value, checked) {
-  const label = document.createElement("label");
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  input.onchange = () => {
-    const setRef = group === "sector" ? state.sectors : group === "stateval" ? state.states : state.wageLevels;
-    if (input.checked) setRef.add(value); else setRef.delete(value);
-    onFilterChange();
-  };
-  label.appendChild(input);
-  label.appendChild(document.createTextNode(" " + value));
-  return label;
+/* ---------- filtering ---------- */
+function resolvedKeyword() {
+  const kw = state.keyword;
+  if (!kw) return "";
+  return Object.prototype.hasOwnProperty.call(KEYWORD_SYNONYMS, kw) && KEYWORD_SYNONYMS[kw] ? KEYWORD_SYNONYMS[kw] : kw;
 }
 
-function setDataset(ds) {
-  state.dataset = ds;
-  document.getElementById("btn-lca").setAttribute("aria-pressed", ds === "lca");
-  document.getElementById("btn-perm").setAttribute("aria-pressed", ds === "perm");
-  state.sectors = new Set();
-  state.states = new Set();
-  state.wageLevels = new Set();
-  state.firstTimeOnly = false;
-  buildSidebar();
-  render();
-}
-
-function onKeywordInput() {
-  state.keyword = document.getElementById("keyword").value.trim().toLowerCase();
-  onFilterChange();
-}
-
-function onFilterChange() {
-  state.tiers.core = document.getElementById("tier-core").checked;
-  state.tiers.adjacent = document.getElementById("tier-adjacent").checked;
-  state.firstTimeOnly = document.getElementById("first-time-only").checked;
-  render();
-}
-
-function resetFilters() {
-  document.getElementById("keyword").value = "";
-  state.keyword = "";
-  document.getElementById("tier-core").checked = true;
-  document.getElementById("tier-adjacent").checked = true;
-  state.tiers = { core: true, adjacent: true };
-  state.sectors = new Set();
-  state.states = new Set();
-  state.wageLevels = new Set();
-  state.firstTimeOnly = false;
-  buildSidebar();
-  render();
-}
-
-function getFilteredRows() {
+function makeRowTest(skip) {
   const bundle = currentBundle();
   const F = bundle.fact_fields;
   const occI = F.indexOf("occ"), empI = F.indexOf("emp"), stateI = F.indexOf("state"),
         sectorI = F.indexOf("sector"), wlI = F.indexOf("wage_level");
+  const hireI = state.dataset === "lca" ? F.indexOf("new_hire") : F.indexOf("external_hire");
+  const occNames = bundle.lookups.occupations, occTiers = bundle.lookups.occupation_tiers;
+  const empNames = bundle.lookups.employers, stateNames = bundle.lookups.states,
+        sectorNames = bundle.lookups.sectors, wageLevels = bundle.wage_levels;
+  const { groups, idxToGroup } = buildOccupationGroups(bundle);
 
-  const occNames = bundle.lookups.occupations;
-  const occTiers = bundle.lookups.occupation_tiers;
-  const stateNames = bundle.lookups.states;
-  const sectorNames = bundle.lookups.sectors;
-  const wageLevels = bundle.wage_levels;
-
-  const kw = state.keyword;
-  const wantTierCore = state.tiers.core, wantTierAdjacent = state.tiers.adjacent;
-
-  return bundle.facts.filter(row => {
-    const occName = occNames[row[occI]];
-    const tier = occTiers[row[occI]];
-    if (tier === "core" && !wantTierCore) return false;
-    if (tier === "adjacent" && !wantTierAdjacent) return false;
-    if (kw && !occName.toLowerCase().includes(kw)) return false;
-
-    if (state.sectors.size > 0) {
-      const sName = row[sectorI] >= 0 ? sectorNames[row[sectorI]] : null;
-      if (!sName || !state.sectors.has(sName)) return false;
+  const kw = resolvedKeyword();
+  const okOcc = kw ? occNames.map((n, i) => n.toLowerCase().includes(kw) || groups[idxToGroup[i]].name.toLowerCase().includes(kw)) : null;
+  const emp = state.employer.toLowerCase();
+  const empCache = new Map();
+  const empOk = (e) => {
+    if (state.pickedEmployer !== null) return empNames[e] === state.pickedEmployer;
+    if (!emp) return true;
+    if (!empCache.has(e)) empCache.set(e, empNames[e].toLowerCase().includes(emp));
+    return empCache.get(e);
+  };
+  const t = state.tiers;
+  return (row) => {
+    if (skip !== "tier") {
+      const tier = occTiers[row[occI]];
+      if (tier === "core" && !t.core) return false;
+      if (tier === "adjacent" && !t.adjacent) return false;
     }
-    if (state.states.size > 0) {
-      const stName = row[stateI] >= 0 ? stateNames[row[stateI]] : null;
-      if (!stName || !state.states.has(stName)) return false;
+    if (okOcc && !okOcc[row[occI]]) return false;
+    if (!empOk(row[empI])) return false;
+    if (skip !== "sector" && state.sectors.size > 0) {
+      if (row[sectorI] < 0 || !state.sectors.has(sectorNames[row[sectorI]])) return false;
     }
-    if (state.dataset === "lca" && state.wageLevels.size > 0) {
-      const wName = wageLevels[row[wlI]];
-      if (!state.wageLevels.has(wName)) return false;
+    if (skip !== "state" && state.states.size > 0) {
+      if (row[stateI] < 0 || !state.states.has(stateNames[row[stateI]])) return false;
     }
-    if (state.firstTimeOnly) {
-      const hireI = state.dataset === "lca" ? F.indexOf("new_hire") : F.indexOf("external_hire");
-      if (row[hireI] !== 1) return false;
+    if (skip !== "wage" && state.dataset === "lca" && state.wageLevels.size > 0) {
+      if (!state.wageLevels.has(wageLevels[row[wlI]])) return false;
     }
+    if (state.firstTimeOnly && row[hireI] !== 1) return false;
     return true;
-  });
+  };
+}
+
+function getFilteredRows(skip) {
+  const test = makeRowTest(skip);
+  return currentBundle().facts.filter(test);
 }
 
 function sumBy(rows, keyFn, valFn) {
   const m = new Map();
-  rows.forEach(r => {
-    const k = keyFn(r);
-    m.set(k, (m.get(k) || 0) + valFn(r));
-  });
+  rows.forEach((r) => { const k = keyFn(r); m.set(k, (m.get(k) || 0) + valFn(r)); });
   return m;
 }
+function topNMap(map, n) { return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, n); }
 
-function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
-function fmtPct(n) { return (n * 100).toFixed(1) + "%"; }
-function fmtMoney(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+function safeCall(fn, ...args) { try { fn(...args); } catch (e) { console.error(fn.name, e); } }
 
-function safeCall(fn, ...args) {
-  try { fn(...args); } catch (e) { console.error(fn.name, e); }
+/* ---------- sidebar ---------- */
+function buildSidebar() {
+  const chipRow = $("example-chips");
+  chipRow.innerHTML = "";
+  EXAMPLE_KEYWORDS.forEach((k) => {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.type = "button";
+    chip.textContent = k;
+    chip.setAttribute("aria-pressed", String(state.keyword === k));
+    chip.onclick = () => {
+      const on = state.keyword !== k;
+      state.keyword = on ? k : "";
+      $("keyword").value = state.keyword;
+      update();
+    };
+    chipRow.appendChild(chip);
+  });
+
+  const isLca = state.dataset === "lca";
+  $("wage-group").hidden = !isLca;
+  $("wage-level-panel").hidden = !isLca;
+  $("first-time-text").textContent = isLca ? "Only first-time hires" : "Only outside hires";
+  $("first-time-hint").textContent = isLca
+    ? "New positions and transfers in from another employer. Leaves out extensions for current staff."
+    : "Leaves out green cards for people the employer already has on staff, which is most of them.";
+  $("dataset-what").textContent = isLca
+    ? "H-1B labor condition applications: a temporary work visa, filed before or at hiring."
+    : "PERM labor certifications: the first step of an employer-sponsored green card.";
+  $("first-time-only").checked = state.firstTimeOnly;
+  $("tier-core").checked = state.tiers.core;
+  $("tier-adjacent").checked = state.tiers.adjacent;
+}
+
+function renderOptionList(listId, group, values, selected, counts, find) {
+  const list = $(listId);
+  const q = (find || "").trim().toLowerCase();
+  list.innerHTML = "";
+  const shown = values
+    .map((v) => ({ v, n: counts.get(v) || 0 }))
+    .filter((o) => !q || o.v.toLowerCase().includes(q))
+    .sort((a, b) => (selected.has(b.v) - selected.has(a.v)) || (b.n - a.n) || a.v.localeCompare(b.v));
+  if (!shown.length) {
+    list.innerHTML = `<p class="hint">Nothing matches "${esc(find)}".</p>`;
+    return;
+  }
+  shown.forEach(({ v, n }) => {
+    const label = document.createElement("label");
+    label.className = "opt" + (n === 0 && !selected.has(v) ? " zero" : "");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = selected.has(v);
+    input.onchange = () => {
+      if (input.checked) selected.add(v); else selected.delete(v);
+      update();
+    };
+    const name = document.createElement("span");
+    name.className = "opt-name";
+    name.textContent = v;
+    name.title = v;
+    const cnt = document.createElement("span");
+    cnt.className = "opt-n tnum";
+    cnt.textContent = fmtCompact(n);
+    label.append(input, name, cnt);
+    list.appendChild(label);
+  });
+}
+
+function renderFilterCounts() {
+  const bundle = currentBundle();
+  const F = bundle.fact_fields;
+  const filI = F.indexOf("filings"), sectorI = F.indexOf("sector"), stateI = F.indexOf("state"),
+        wlI = F.indexOf("wage_level"), occI = F.indexOf("occ");
+
+  const sRows = getFilteredRows("sector");
+  const sCounts = sumBy(sRows.filter((r) => r[sectorI] >= 0), (r) => bundle.lookups.sectors[r[sectorI]], (r) => r[filI]);
+  renderOptionList("sector-list", "sector", bundle.lookups.sectors, state.sectors, sCounts, $("sector-find").value);
+
+  const stRows = getFilteredRows("state");
+  const stCounts = sumBy(stRows.filter((r) => r[stateI] >= 0), (r) => bundle.lookups.states[r[stateI]], (r) => r[filI]);
+  renderOptionList("state-list", "state", bundle.lookups.states, state.states, stCounts, $("state-find").value);
+
+  if (state.dataset === "lca") {
+    const wRows = getFilteredRows("wage");
+    const wCounts = sumBy(wRows, (r) => bundle.wage_levels[r[wlI]], (r) => r[filI]);
+    const list = $("wage-level-list");
+    list.innerHTML = "";
+    bundle.wage_levels.forEach((w) => {
+      const label = document.createElement("label");
+      label.className = "opt";
+      label.innerHTML = `<input type="checkbox"${state.wageLevels.has(w) ? " checked" : ""}><span class="opt-name">${w === "Unspecified" ? "Not given" : "Level " + esc(w)}</span><span class="opt-n tnum">${fmtCompact(wCounts.get(w) || 0)}</span>`;
+      label.querySelector("input").onchange = (ev) => {
+        if (ev.target.checked) state.wageLevels.add(w); else state.wageLevels.delete(w);
+        update();
+      };
+      list.appendChild(label);
+    });
+  }
+
+  const tRows = getFilteredRows("tier");
+  const tiers = bundle.lookups.occupation_tiers;
+  const tCounts = sumBy(tRows, (r) => tiers[r[occI]], (r) => r[filI]);
+  $("n-tier-core").textContent = fmtCompact(tCounts.get("core") || 0);
+  $("n-tier-adjacent").textContent = fmtCompact(tCounts.get("adjacent") || 0);
+}
+
+/* ---------- active filters ---------- */
+function activeFilters() {
+  const out = [];
+  if (state.keyword) out.push({ label: `Role: ${state.keyword}`, clear: () => { state.keyword = ""; $("keyword").value = ""; } });
+  if (state.pickedEmployer) out.push({ label: state.pickedEmployer, clear: () => { state.pickedEmployer = null; } });
+  else if (state.employer) out.push({ label: `Employer: ${state.employer}`, clear: () => { state.employer = ""; $("employer").value = ""; } });
+  if (!state.tiers.core) out.push({ label: "No core roles", clear: () => { state.tiers.core = true; } });
+  if (!state.tiers.adjacent) out.push({ label: "No adjacent roles", clear: () => { state.tiers.adjacent = true; } });
+  if (state.firstTimeOnly) out.push({ label: state.dataset === "lca" ? "First-time hires" : "Outside hires", clear: () => { state.firstTimeOnly = false; } });
+  state.wageLevels.forEach((w) => out.push({ label: w === "Unspecified" ? "Wage level not given" : `Level ${w}`, clear: () => state.wageLevels.delete(w) }));
+  state.sectors.forEach((s) => out.push({ label: s, clear: () => state.sectors.delete(s) }));
+  state.states.forEach((s) => out.push({ label: s, clear: () => state.states.delete(s) }));
+  return out;
+}
+
+function renderActiveBar(totalFilings) {
+  const bar = $("active-bar");
+  const filters = activeFilters();
+  bar.innerHTML = "";
+  const summary = document.createElement("span");
+  summary.className = "summary";
+  summary.textContent = filters.length
+    ? `${fmtInt(totalFilings)} filings match`
+    : `All ${fmtInt(totalFilings)} filings in this view. Narrow them with the filters.`;
+  bar.appendChild(summary);
+  filters.forEach((f) => {
+    const pill = document.createElement("span");
+    pill.className = "pill";
+    pill.innerHTML = `<span>${esc(f.label)}</span><button type="button" aria-label="Remove ${esc(f.label)}">&times;</button>`;
+    pill.querySelector("button").onclick = () => { f.clear(); buildSidebar(); update(); };
+    bar.appendChild(pill);
+  });
+  if (filters.length > 1) {
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "text-btn";
+    clear.textContent = "Clear all";
+    clear.onclick = resetFilters;
+    bar.appendChild(clear);
+  }
+  const n = filters.length;
+  $("filters-toggle-text").textContent = n ? `Filters, ${n} on` : "Filters";
+}
+
+/* ---------- keyword help ---------- */
+function renderKeywordHint() {
+  const hint = $("keyword-hint");
+  const kw = state.keyword;
+  const base = "Searches DOL's standard occupation titles, not the job titles employers post.";
+  if (!kw) { hint.textContent = base; return; }
+  const bundle = currentBundle();
+  const { groups } = buildOccupationGroups(bundle);
+  if (Object.prototype.hasOwnProperty.call(KEYWORD_SYNONYMS, kw) && KEYWORD_SYNONYMS[kw] === null) {
+    hint.textContent = `"${kw}" is a technical title this explorer leaves out. See the notes at the bottom.`;
+    return;
+  }
+  const resolved = resolvedKeyword();
+  const matches = groups.filter((g) => g.name.toLowerCase().includes(resolved) || g.members.some((m) => bundle.lookups.occupations[m].toLowerCase().includes(resolved)));
+  if (matches.length) {
+    const names = matches.sort((a, b) => b.volume - a.volume).slice(0, 3).map((g) => g.name);
+    const more = matches.length > 3 ? `, and ${matches.length - 3} more` : "";
+    hint.textContent = (resolved !== kw ? `Searching "${resolved}", DOL's word for it. ` : "") + `Matches ${names.join(", ")}${more}.`;
+    return;
+  }
+  const words = kw.split(/\s+/).filter((w) => w.length > 3);
+  const near = groups.filter((g) => words.some((w) => g.name.toLowerCase().includes(w.slice(0, 5))))
+    .sort((a, b) => b.volume - a.volume).slice(0, 3);
+  hint.innerHTML = `No occupation title contains "${esc(kw)}".` + (near.length ? " Try " + near.map((g) => `<button type="button" data-kw="${esc(g.name.toLowerCase())}">${esc(g.name)}</button>`).join(", ") + "." : "");
+  hint.querySelectorAll("button[data-kw]").forEach((b) => { b.onclick = () => { state.keyword = b.dataset.kw; $("keyword").value = state.keyword; update(); }; });
+}
+
+/* ---------- render ---------- */
+function update() {
+  state.limit = 25;
+  render();
+  writeHash();
 }
 
 function render() {
   const bundle = currentBundle();
   const F = bundle.fact_fields;
   const rows = getFilteredRows();
-  const idx = name => F.indexOf(name);
+  const idx = (name) => F.indexOf(name);
+  let total = 0; const fI = idx("filings"); rows.forEach((r) => { total += r[fI]; });
 
+  safeCall(renderActiveBar, total);
+  safeCall(renderKeywordHint);
+  safeCall(renderFilterCounts);
   safeCall(renderKpis, bundle, rows, idx);
-  safeCall(renderYoy);
+  safeCall(renderEmployerTable, bundle, rows, idx);
   safeCall(renderOccupations, bundle, rows, idx);
   safeCall(renderSectorsStates, bundle, rows, idx);
   safeCall(renderWageLevels, bundle, rows, idx);
-  safeCall(renderEmployerTable, bundle, rows, idx);
+  safeCall(renderYoy);
   safeCall(renderFooterMeta);
+  document.querySelectorAll("#example-chips .chip").forEach((c) => c.setAttribute("aria-pressed", String(c.textContent === state.keyword)));
 }
 
 function renderKpis(bundle, rows, idx) {
   const filingsI = idx("filings"), certI = idx("certified"), decI = idx("decided"),
-        wageSumI = idx("wage_sum"), wageNI = idx("wage_n");
+        wageSumI = idx("wage_sum"), wageNI = idx("wage_n"), empI = idx("emp");
   const isLca = state.dataset === "lca";
   const extraI = isLca ? idx("new_hire") : idx("external_hire");
-
   let totalFilings = 0, totalCert = 0, totalDec = 0, wageSum = 0, wageN = 0, extraFilings = 0;
-  rows.forEach(r => {
-    totalFilings += r[filingsI];
-    totalCert += r[certI];
-    totalDec += r[decI];
-    wageSum += r[wageSumI];
-    wageN += r[wageNI];
+  const emps = new Set();
+  rows.forEach((r) => {
+    totalFilings += r[filingsI]; totalCert += r[certI]; totalDec += r[decI];
+    wageSum += r[wageSumI]; wageN += r[wageNI];
     if (r[extraI] === 1) extraFilings += r[filingsI];
+    emps.add(r[empI]);
   });
-
   const kpis = [
-    { label: "Matched filings", value: fmtInt(totalFilings), note: "under current filters" },
-    { label: "Certification rate", value: totalDec > 0 ? fmtPct(totalCert / totalDec) : "—", note: `of ${fmtInt(totalDec)} decided cases` },
-    { label: "Avg. annual wage", value: wageN > 0 ? fmtMoney(wageSum / wageN) : "—", note: `from ${fmtInt(wageN)} filings with wage data` },
+    { label: "Matching filings", value: fmtInt(totalFilings), note: `from ${fmtInt(emps.size)} ${emps.size === 1 ? "employer" : "employers"}`, lead: true },
+    { label: "Certified", value: totalDec > 0 ? fmtPct(totalCert / totalDec) : "None", note: `of ${fmtInt(totalDec)} decided cases` },
+    { label: "Average annual wage", value: wageN > 0 ? fmtMoney(wageSum / wageN) : "None", note: `from ${fmtInt(wageN)} filings that list a wage` },
     isLca
-      ? { label: "First-time hires", value: totalFilings > 0 ? fmtPct(extraFilings / totalFilings) : "—", note: "new positions + H-1B transfers in" }
-      : { label: "External-hire share", value: totalFilings > 0 ? fmtPct(extraFilings / totalFilings) : "—", note: "not already employed there" },
+      ? { label: "First-time hires", value: totalFilings > 0 ? fmtPct(extraFilings / totalFilings) : "None", note: "new positions and transfers in" }
+      : { label: "Outside hires", value: totalFilings > 0 ? fmtPct(extraFilings / totalFilings) : "None", note: "not already on staff" },
   ];
-
-  const el = document.getElementById("kpi-row");
-  el.innerHTML = "";
-  kpis.forEach(k => {
-    const card = document.createElement("div");
-    card.className = "kpi";
-    card.innerHTML = `<div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-note">${k.note}</div>`;
-    el.appendChild(card);
-  });
+  $("kpi-row").innerHTML = kpis.map((k) => `<div class="kpi${k.lead ? " lead" : ""}"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-note">${k.note}</div></div>`).join("");
 }
 
 function renderYoy() {
-  const el = document.getElementById("yoy-row");
-  el.innerHTML = "";
   const yoy = DATA.yoy[state.dataset];
-  ["core", "adjacent"].forEach(tier => {
+  $("yoy-row").innerHTML = ["core", "adjacent"].filter((t) => yoy[t]).map((tier) => {
     const d = yoy[tier];
-    if (!d) return;
     const up = d.pct_change >= 0;
-    const card = document.createElement("div");
-    card.className = "yoy-card";
-    card.innerHTML = `
-      <div class="yoy-tier">${tier === "core" ? "Core" : "Adjacent"} MBA-relevant</div>
+    return `<div class="yoy-card">
+      <div class="yoy-tier">${tier === "core" ? "Core" : "Adjacent"} roles</div>
       <div class="yoy-change ${up ? "up" : "down"}">${up ? "+" : ""}${d.pct_change.toFixed(1)}%</div>
-      <div class="yoy-detail">${fmtInt(d.fy2025_q1_3)} (FY25 Q1-3) &rarr; ${fmtInt(d.fy2026_q1_3)} (FY26 Q1-3)</div>
-    `;
-    el.appendChild(card);
-  });
+      <div class="yoy-detail tnum">${fmtInt(d.fy2025_q1_3)} in FY2025, ${fmtInt(d.fy2026_q1_3)} in FY2026</div>
+    </div>`;
+  }).join("");
 }
 
-function topNMap(map, n) {
-  return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, n);
-}
-
-function barChart(id, labels, values, colorVar, horizontal) {
+/* Bars are neutral; the largest one takes the accent, the one thing each chart points at. */
+function barChart(id, labels, values, onPick, opts = {}) {
+  const canvas = $(id);
   if (typeof Chart === "undefined") {
-    const canvas = document.getElementById(id);
     if (canvas && !canvas.dataset.fallbackShown) {
       canvas.dataset.fallbackShown = "1";
-      canvas.insertAdjacentHTML("afterend", '<p class="hint">Chart library did not load — the rest of the dashboard (KPIs, tables) is unaffected.</p>');
+      canvas.insertAdjacentHTML("afterend", '<p class="chart-note">The chart library did not load. Everything else on the page still works.</p>');
     }
     return;
   }
   if (charts[id]) charts[id].destroy();
-  const ctx = document.getElementById(id).getContext("2d");
+  if (!labels.length) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
   const css = getComputedStyle(document.documentElement);
-  const accent = css.getPropertyValue(colorVar || "--accent").trim() || "#1F5C4A";
-  const ink = css.getPropertyValue("--ink").trim() || "#16211D";
-  const line = css.getPropertyValue("--line").trim() || "#D8DCD0";
-  charts[id] = new Chart(ctx, {
+  const v = (name) => css.getPropertyValue(name).trim();
+  const maxV = Math.max(...values);
+  const colors = values.map((x) => (x === maxV ? v("--accent") : v("--bar")));
+  charts[id] = new Chart(canvas.getContext("2d"), {
     type: "bar",
-    data: { labels, datasets: [{ data: values, backgroundColor: accent, borderRadius: 4, maxBarThickness: 26 }] },
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, hoverBackgroundColor: v("--fg2"), borderRadius: 3, maxBarThickness: opts.thick || 22 }] },
     options: {
-      indexAxis: horizontal ? "y" : "x",
+      indexAxis: opts.vertical ? "x" : "y",
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmtInt(c.parsed[horizontal ? "x" : "y"]) + " filings" } } },
+      animation: { duration: 300 },
+      onClick: (_, els) => { if (els.length && onPick) onPick(els[0].index); },
+      onHover: (ev, els) => { ev.native.target.style.cursor = els.length && onPick ? "pointer" : "default"; },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: v("--raised-2"), borderColor: v("--line2"), borderWidth: 1,
+          titleColor: v("--fg"), bodyColor: v("--fg2"), padding: 10, displayColors: false,
+          titleFont: { family: "Inter", weight: "500" }, bodyFont: { family: "Inter" },
+          callbacks: { label: (c) => fmtInt(c.parsed[opts.vertical ? "y" : "x"]) + " filings" },
+        },
+      },
       scales: {
-        x: { grid: { color: horizontal ? line : "transparent" }, ticks: { color: ink, font: { family: "IBM Plex Sans" } } },
-        y: { grid: { color: horizontal ? "transparent" : line }, ticks: { color: ink, font: { family: "IBM Plex Sans" } } },
+        x: {
+          grid: { color: opts.vertical ? "transparent" : v("--line"), drawTicks: false }, border: { display: false },
+          ticks: { color: v("--fg3"), padding: 8, font: { family: "Inter", size: 11 }, callback: opts.vertical ? undefined : (val) => fmtCompact(val) },
+        },
+        y: {
+          grid: { color: opts.vertical ? v("--line") : "transparent", drawTicks: false }, border: { display: false },
+          ticks: {
+            color: v("--fg2"), padding: 8, font: { family: "Inter", size: 12 },
+            callback: function (val) {
+              if (opts.vertical) return fmtCompact(val);
+              const s = this.getLabelForValue(val);
+              const max = window.innerWidth < 600 ? 22 : 40;
+              return s.length > max ? s.slice(0, max - 1) + "\u2026" : s;
+            },
+          },
+        },
       },
     },
   });
@@ -662,153 +922,271 @@ function barChart(id, labels, values, colorVar, horizontal) {
 
 function renderOccupations(bundle, rows, idx) {
   const occI = idx("occ"), filingsI = idx("filings");
-  const names = bundle.lookups.occupations;
-  const m = sumBy(rows, r => r[occI], r => r[filingsI]);
-  const top = topNMap(m, 12).reverse();
-  document.getElementById("occ-panel-sub").textContent = state.keyword
-    ? `Occupations matching "${state.keyword}" under current filters.`
-    : "Matched filings by SOC occupation title, under the current filters.";
-  barChart("chart-occupations", top.map(t => names[t[0]]), top.map(t => t[1]), "--accent", true);
+  const { groups, idxToGroup } = buildOccupationGroups(bundle);
+  const m = sumBy(rows, (r) => idxToGroup[r[occI]], (r) => r[filingsI]);
+  const top = topNMap(m, 12);
+  $("occ-panel-sub").textContent = state.keyword
+    ? `Occupations that match "${resolvedKeyword()}". Pick a bar to narrow to one.`
+    : "The occupations with the most matching filings. Pick a bar to filter by it.";
+  barChart("chart-occupations", top.map((t) => groups[t[0]].name), top.map((t) => t[1]), (i) => {
+    state.keyword = groups[top[i][0]].name.toLowerCase();
+    $("keyword").value = state.keyword;
+    update();
+  });
 }
 
 function renderSectorsStates(bundle, rows, idx) {
   const sectorI = idx("sector"), stateI = idx("state"), filingsI = idx("filings");
   const sectorNames = bundle.lookups.sectors, stateNames = bundle.lookups.states;
-
-  const sm = sumBy(rows.filter(r => r[sectorI] >= 0), r => r[sectorI], r => r[filingsI]);
-  const topS = topNMap(sm, 8).reverse();
-  barChart("chart-sectors", topS.map(t => sectorNames[t[0]]), topS.map(t => t[1]), "--accent-strong", true);
-
-  const stm = sumBy(rows.filter(r => r[stateI] >= 0), r => r[stateI], r => r[filingsI]);
-  const topSt = topNMap(stm, 10).reverse();
-  barChart("chart-states", topSt.map(t => stateNames[t[0]]), topSt.map(t => t[1]), "--accent", true);
+  const topS = topNMap(sumBy(rows.filter((r) => r[sectorI] >= 0), (r) => r[sectorI], (r) => r[filingsI]), 8);
+  barChart("chart-sectors", topS.map((t) => sectorNames[t[0]]), topS.map((t) => t[1]), (i) => {
+    const s = sectorNames[topS[i][0]];
+    if (state.sectors.has(s)) state.sectors.delete(s); else state.sectors.add(s);
+    update();
+  });
+  const topSt = topNMap(sumBy(rows.filter((r) => r[stateI] >= 0), (r) => r[stateI], (r) => r[filingsI]), 10);
+  barChart("chart-states", topSt.map((t) => stateNames[t[0]]), topSt.map((t) => t[1]), (i) => {
+    const s = stateNames[topSt[i][0]];
+    if (state.states.has(s)) state.states.delete(s); else state.states.add(s);
+    update();
+  });
 }
 
 function renderWageLevels(bundle, rows, idx) {
   if (state.dataset !== "lca") return;
-  if (typeof Chart === "undefined") return;
   const wlI = idx("wage_level"), filingsI = idx("filings");
-  const wageLevels = bundle.wage_levels;
-  const m = new Map();
-  wageLevels.forEach((_, i) => m.set(i, 0));
-  rows.forEach(r => m.set(r[wlI], (m.get(r[wlI]) || 0) + r[filingsI]));
-  const labels = wageLevels;
-  const values = wageLevels.map((_, i) => m.get(i) || 0);
-  if (charts["chart-wagelevels"]) charts["chart-wagelevels"].destroy();
-  const ctx = document.getElementById("chart-wagelevels").getContext("2d");
-  const css = getComputedStyle(document.documentElement);
-  const ink = css.getPropertyValue("--ink").trim();
-  const line = css.getPropertyValue("--line").trim();
-  const palette = ["#1F5C4A", "#3E8168", "#79AD8E", "#B7D2C1", "#D8DCD0"];
-  charts["chart-wagelevels"] = new Chart(ctx, {
-    type: "bar",
-    data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_, i) => palette[i % palette.length]), borderRadius: 4, maxBarThickness: 60 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmtInt(c.parsed.y) + " filings" } } },
-      scales: {
-        x: { grid: { color: "transparent" }, ticks: { color: ink } },
-        y: { grid: { color: line }, ticks: { color: ink } },
-      },
-    },
-  });
+  const levels = bundle.wage_levels;
+  const m = sumBy(rows, (r) => r[wlI], (r) => r[filingsI]);
+  barChart("chart-wagelevels", levels.map((w) => (w === "Unspecified" ? "Not given" : "Level " + w)), levels.map((_, i) => m.get(i) || 0), (i) => {
+    const w = levels[i];
+    if (state.wageLevels.has(w)) state.wageLevels.delete(w); else state.wageLevels.add(w);
+    update();
+  }, { vertical: true, thick: 56 });
 }
 
-function renderEmployerTable(bundle, rows, idx) {
+function tableRows(bundle, rows, idx) {
   const empI = idx("emp"), filingsI = idx("filings"), certI = idx("certified"), decI = idx("decided"),
         wageSumI = idx("wage_sum"), wageNI = idx("wage_n");
   const isLca = state.dataset === "lca";
   const extraI = isLca ? idx("new_hire") : idx("external_hire");
   const empNames = bundle.lookups.employers;
-
   const agg = new Map();
-  rows.forEach(r => {
+  rows.forEach((r) => {
     const e = r[empI];
-    if (!agg.has(e)) agg.set(e, { filings: 0, cert: 0, dec: 0, wageSum: 0, wageN: 0, extra: 0 });
-    const a = agg.get(e);
+    let a = agg.get(e);
+    if (!a) { a = { filings: 0, cert: 0, dec: 0, wageSum: 0, wageN: 0, extra: 0 }; agg.set(e, a); }
     a.filings += r[filingsI]; a.cert += r[certI]; a.dec += r[decI];
     a.wageSum += r[wageSumI]; a.wageN += r[wageNI];
     if (r[extraI] === 1) a.extra += r[filingsI];
   });
-
-  let list = Array.from(agg.entries()).map(([e, a]) => {
+  const list = Array.from(agg.entries()).map(([e, a]) => {
     const name = empNames[e];
     const meta = DATA.employer_meta[name] || {};
-    const mixShare = isLca ? meta.lca_mba_share : meta.perm_mba_share;
     return {
       name,
       filings: a.filings,
       certRate: a.dec > 0 ? a.cert / a.dec : null,
       extraShare: a.filings > 0 ? a.extra / a.filings : null,
       avgWage: a.wageN > 0 ? a.wageSum / a.wageN : null,
-      mixShare: mixShare,
-      bothPipelines: meta.both_pipelines,
-      willfulViolator: meta.willful_violator,
-      h1bDependent: meta.h1b_dependent,
+      mixShare: isLca ? meta.lca_mba_share : meta.perm_mba_share,
+      bothPipelines: !!meta.both_pipelines,
+      willfulViolator: !!meta.willful_violator,
+      h1bDependent: !!meta.h1b_dependent,
     };
   });
-
   const dir = state.sortDir === "asc" ? 1 : -1;
   const col = state.sortCol;
   list.sort((a, b) => {
     const av = a[col], bv = b[col];
-    if (av == null && bv == null) return 0;
+    if (av == null && bv == null) return b.filings - a.filings;
     if (av == null) return 1;
     if (bv == null) return -1;
     if (typeof av === "string") return av.localeCompare(bv) * dir;
-    return (av - bv) * dir;
+    return (av - bv) * dir || b.filings - a.filings;
   });
-  list = list.slice(0, 40);
+  return list;
+}
 
-  const thead = document.getElementById("employer-thead");
-  const extraLabel = isLca ? "First-time hire" : "External hire";
+function renderEmployerTable(bundle, rows, idx) {
+  const isLca = state.dataset === "lca";
+  const all = tableRows(bundle, rows, idx);
+  lastTable = all;
+  const list = all.slice(0, state.limit);
   const cols = [
-    ["name", "Employer"], ["filings", "Filings"], ["mixShare", "MBA mix"],
-    ["certRate", "Cert. rate"], ["extraShare", extraLabel], ["avgWage", "Avg. wage"], ["flags", "Flags"],
+    ["name", "Employer", ""], ["filings", "Filings", "num"], ["mixShare", "MBA share", "num"],
+    ["certRate", "Certified", "num"], ["extraShare", isLca ? "First-time" : "Outside hire", "num"],
+    ["avgWage", "Avg. wage", "num"], ["flags", "Notes", ""],
   ];
-  thead.innerHTML = "<tr>" + cols.map(([key, label]) => {
-    const numClass = key === "name" || key === "flags" ? "" : "num";
-    return `<th class="${numClass}" onclick="${key === "flags" ? "" : `sortEmployers('${key}')`}">${label}${state.sortCol === key ? (state.sortDir === "desc" ? " ↓" : " ↑") : ""}</th>`;
+  $("employer-thead").innerHTML = "<tr><th class=\"num\" aria-label=\"Rank\"></th>" + cols.map(([key, label, cls]) => {
+    if (key === "flags") return `<th>${label}</th>`;
+    const on = state.sortCol === key;
+    const aria = on ? ` aria-sort="${state.sortDir === "desc" ? "descending" : "ascending"}"` : "";
+    const arrow = on ? `<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="${state.sortDir === "desc" ? "M1 2.5l3 3 3-3" : "M1 5.5l3-3 3 3"}" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>` : "";
+    return `<th class="${cls}"${aria}><button type="button" data-sort="${key}">${label}${arrow}</button></th>`;
   }).join("") + "</tr>";
+  $("employer-thead").querySelectorAll("button[data-sort]").forEach((b) => { b.onclick = () => sortEmployers(b.dataset.sort); });
 
-  const tbody = document.getElementById("employer-tbody");
-  document.getElementById("employer-empty").style.display = list.length ? "none" : "block";
-  tbody.innerHTML = list.map(r => {
+  $("employer-empty").hidden = all.length > 0;
+  $("employer-table").hidden = all.length === 0;
+  $("employer-tbody").innerHTML = list.map((r, i) => {
     const flags = [];
-    if (r.bothPipelines) flags.push('<span class="badge pipeline">H-1B→PERM</span>');
+    if (r.bothPipelines) flags.push('<span class="badge pipeline">H-1B to green card</span>');
     if (r.h1bDependent) flags.push('<span class="badge warn">H-1B dependent</span>');
     if (r.willfulViolator) flags.push('<span class="badge bad">DOL violation history</span>');
     const certDot = r.certRate == null ? "" : r.certRate >= 0.9 ? "good" : r.certRate >= 0.7 ? "warn" : "bad";
-    return `<tr>
-      <td>${r.name}</td>
-      <td class="num tnum">${fmtInt(r.filings)}</td>
-      <td class="num tnum">${r.mixShare != null ? fmtPct(r.mixShare) : "—"}</td>
-      <td class="num tnum"><span class="rate-pill">${certDot ? `<span class="rate-dot ${certDot}"></span>` : ""}${r.certRate != null ? fmtPct(r.certRate) : "—"}</span></td>
-      <td class="num tnum">${r.extraShare != null ? fmtPct(r.extraShare) : "—"}</td>
-      <td class="num tnum">${r.avgWage != null ? fmtMoney(r.avgWage) : "—"}</td>
-      <td><div class="badge-row">${flags.join("") || "—"}</div></td>
+    const mix = r.mixShare != null ? `<span class="mix-cell"><span class="mix-bar"><i style="width:${Math.round(r.mixShare * 100)}%"></i></span>${fmtPct(r.mixShare)}</span>` : "None";
+    const picked = state.pickedEmployer === r.name;
+    return `<tr data-emp="${esc(r.name)}" tabindex="0" class="${picked ? "is-picked" : ""}" aria-label="${esc(r.name)}, show only this employer">
+      <td class="num rank tnum">${i + 1}</td>
+      <td class="emp" title="${esc(r.name)}">${esc(r.name)}</td>
+      <td class="num">${fmtInt(r.filings)}</td>
+      <td class="num">${mix}</td>
+      <td class="num"><span class="rate-pill">${certDot ? `<span class="rate-dot ${certDot}"></span>` : ""}${r.certRate != null ? fmtPct(r.certRate) : "None"}</span></td>
+      <td class="num">${r.extraShare != null ? fmtPct(r.extraShare) : "None"}</td>
+      <td class="num">${r.avgWage != null ? fmtMoney(r.avgWage) : "None"}</td>
+      <td><div class="badge-row">${flags.join("")}</div></td>
     </tr>`;
   }).join("");
+  $("employer-tbody").querySelectorAll("tr").forEach((tr) => {
+    const pick = () => {
+      const name = tr.dataset.emp;
+      state.pickedEmployer = state.pickedEmployer === name ? null : name;
+      update();
+    };
+    tr.onclick = pick;
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+  });
+
+  const remaining = all.length - list.length;
+  const more = $("more-btn");
+  more.hidden = remaining <= 0;
+  more.textContent = remaining > 25 ? "Show 25 more" : `Show the last ${remaining}`;
+  $("table-sub").textContent = state.pickedEmployer
+    ? `Showing only ${state.pickedEmployer}. Pick the row again to see every employer.`
+    : `${fmtInt(all.length)} ${all.length === 1 ? "employer matches" : "employers match"}. Pick a row to see only that employer everywhere on the page.`;
 }
 
 function sortEmployers(col) {
-  if (state.sortCol === col) {
-    state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
-  } else {
-    state.sortCol = col;
-    state.sortDir = "desc";
-  }
+  if (state.sortCol === col) state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+  else { state.sortCol = col; state.sortDir = col === "name" ? "asc" : "desc"; }
   render();
+  writeHash();
+}
+
+function downloadCsv() {
+  const isLca = state.dataset === "lca";
+  const head = ["Employer", "Filings", "MBA share", "Certified", isLca ? "First-time hire share" : "Outside hire share", "Average wage", "Files H-1B and green card", "H-1B dependent", "DOL violation history"];
+  const cell = (v) => {
+    const s = v == null ? "" : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [head.join(",")].concat(lastTable.map((r) => [
+    r.name, r.filings,
+    r.mixShare != null ? r.mixShare.toFixed(3) : "",
+    r.certRate != null ? r.certRate.toFixed(3) : "",
+    r.extraShare != null ? r.extraShare.toFixed(3) : "",
+    r.avgWage != null ? Math.round(r.avgWage) : "",
+    r.bothPipelines ? "yes" : "no", r.h1bDependent ? "yes" : "no", r.willfulViolator ? "yes" : "no",
+  ].map(cell).join(",")));
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `sponsorship-${isLca ? "h1b" : "green-card"}-employers.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
 }
 
 function renderFooterMeta() {
-  const el = document.getElementById("footer-meta");
   const coverage = state.dataset === "lca" ? DATA.meta.lca_cube_coverage : DATA.meta.perm_cube_coverage;
-  el.textContent = `Data covers full FY2025 plus FY2026 through Q3. This view samples the top ~150 occupations and employers with 3+ filings, covering ${fmtPct(coverage)} of all MBA-relevant ${state.dataset === "lca" ? "LCA" : "PERM"} filings.`;
+  $("footer-meta").textContent = `This view keeps the top 150 or so occupations and employers with 3 or more filings, which covers ${fmtPct(coverage)} of all MBA-relevant ${state.dataset === "lca" ? "H-1B" : "green card"} filings in the period.`;
 }
 
+/* ---------- state in the address, so a view can be shared ---------- */
+function writeHash() {
+  const p = new URLSearchParams();
+  if (state.dataset !== "lca") p.set("d", state.dataset);
+  if (state.keyword) p.set("role", state.keyword);
+  if (state.pickedEmployer) p.set("emp", state.pickedEmployer);
+  else if (state.employer) p.set("q", state.employer);
+  if (!state.tiers.core) p.set("core", "0");
+  if (!state.tiers.adjacent) p.set("adj", "0");
+  if (state.firstTimeOnly) p.set("new", "1");
+  if (state.wageLevels.size) p.set("wage", Array.from(state.wageLevels).join("|"));
+  if (state.sectors.size) p.set("ind", Array.from(state.sectors).join("|"));
+  if (state.states.size) p.set("st", Array.from(state.states).join("|"));
+  if (state.sortCol !== "filings" || state.sortDir !== "desc") p.set("sort", state.sortCol + ":" + state.sortDir);
+  const s = p.toString();
+  try { history.replaceState(null, "", s ? "#" + s : location.pathname + location.search); } catch (e) { /* sandboxed frames */ }
+}
+
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("d") === "perm") state.dataset = "perm";
+  state.keyword = (p.get("role") || "").toLowerCase();
+  state.pickedEmployer = p.get("emp");
+  state.employer = p.get("q") || "";
+  state.tiers.core = p.get("core") !== "0";
+  state.tiers.adjacent = p.get("adj") !== "0";
+  state.firstTimeOnly = p.get("new") === "1";
+  const list = (k) => (p.get(k) ? p.get(k).split("|").filter(Boolean) : []);
+  state.wageLevels = new Set(list("wage"));
+  state.sectors = new Set(list("ind"));
+  state.states = new Set(list("st"));
+  const sort = (p.get("sort") || "").split(":");
+  if (sort[0]) { state.sortCol = sort[0]; state.sortDir = sort[1] === "asc" ? "asc" : "desc"; }
+  $("keyword").value = state.keyword;
+  $("employer").value = state.employer;
+}
+
+function setDataset(ds) {
+  if (state.dataset === ds) return;
+  state.dataset = ds;
+  $("btn-lca").setAttribute("aria-pressed", String(ds === "lca"));
+  $("btn-perm").setAttribute("aria-pressed", String(ds === "perm"));
+  state.sectors = new Set(); state.states = new Set(); state.wageLevels = new Set();
+  state.firstTimeOnly = false; state.pickedEmployer = null;
+  buildSidebar();
+  update();
+}
+
+function resetFilters() {
+  state.keyword = ""; state.employer = ""; state.pickedEmployer = null;
+  $("keyword").value = ""; $("employer").value = "";
+  state.tiers = { core: true, adjacent: true };
+  state.sectors = new Set(); state.states = new Set(); state.wageLevels = new Set();
+  state.firstTimeOnly = false;
+  $("sector-find").value = ""; $("state-find").value = "";
+  buildSidebar();
+  update();
+}
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
 document.addEventListener("DOMContentLoaded", () => {
+  readHash();
+  $("btn-lca").setAttribute("aria-pressed", String(state.dataset === "lca"));
+  $("btn-perm").setAttribute("aria-pressed", String(state.dataset === "perm"));
+  $("btn-lca").onclick = () => setDataset("lca");
+  $("btn-perm").onclick = () => setDataset("perm");
+  $("keyword").addEventListener("input", debounce(() => { state.keyword = $("keyword").value.trim().toLowerCase(); update(); }, 160));
+  $("employer").addEventListener("input", debounce(() => { state.employer = $("employer").value.trim(); state.pickedEmployer = null; update(); }, 160));
+  $("tier-core").onchange = () => { state.tiers.core = $("tier-core").checked; update(); };
+  $("tier-adjacent").onchange = () => { state.tiers.adjacent = $("tier-adjacent").checked; update(); };
+  $("first-time-only").onchange = () => { state.firstTimeOnly = $("first-time-only").checked; update(); };
+  $("sector-find").addEventListener("input", () => safeCall(renderFilterCounts));
+  $("state-find").addEventListener("input", () => safeCall(renderFilterCounts));
+  $("more-btn").onclick = () => { state.limit += 25; safeCall(renderEmployerTable, currentBundle(), getFilteredRows(), (n) => currentBundle().fact_fields.indexOf(n)); };
+  $("csv-btn").onclick = downloadCsv;
+  $("empty-reset").onclick = resetFilters;
+  $("filters-toggle").onclick = () => {
+    const open = !$("sidebar").classList.contains("is-open");
+    $("sidebar").classList.toggle("is-open", open);
+    $("filters-toggle").setAttribute("aria-expanded", String(open));
+  };
   buildSidebar();
   render();
+  let w = window.innerWidth;
+  window.addEventListener("resize", debounce(() => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; render(); } }, 200));
 });
 </script>
