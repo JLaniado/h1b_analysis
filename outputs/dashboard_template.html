@@ -314,6 +314,7 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 1ms !important; }
   }
+  .muted { color: var(--fg3); }
 </style>
 
 <div class="app">
@@ -841,7 +842,7 @@ function renderKpis(bundle, rows, idx) {
   const kpis = [
     { label: "Matching filings", value: fmtInt(totalFilings), note: `from ${fmtInt(emps.size)} ${emps.size === 1 ? "employer" : "employers"}`, lead: true },
     { label: "Certified", value: totalDec > 0 ? fmtPct(totalCert / totalDec) : "None", note: `of ${fmtInt(totalDec)} decided cases` },
-    { label: "Average annual wage", value: wageN > 0 ? fmtMoney(wageSum / wageN) : "None", note: `from ${fmtInt(wageN)} filings that list a wage` },
+    { label: "Average annual wage", value: wageN > 0 ? fmtMoney(wageSum / wageN) : "Not listed", note: `from ${fmtInt(wageN)} filings that list a wage` },
     isLca
       ? { label: "First-time hires", value: totalFilings > 0 ? fmtPct(extraFilings / totalFilings) : "None", note: "new positions and transfers in" }
       : { label: "Outside hires", value: totalFilings > 0 ? fmtPct(extraFilings / totalFilings) : "None", note: "not already on staff" },
@@ -1050,7 +1051,7 @@ function renderEmployerTable(bundle, rows, idx) {
       <td class="num">${mix}</td>
       <td class="num"><span class="rate-pill">${certDot ? `<span class="rate-dot ${certDot}"></span>` : ""}${r.certRate != null ? fmtPct(r.certRate) : "None"}</span></td>
       <td class="num">${r.extraShare != null ? fmtPct(r.extraShare) : "None"}</td>
-      <td class="num">${r.avgWage != null ? fmtMoney(r.avgWage) : "None"}</td>
+      <td class="num">${r.avgWage != null ? fmtMoney(r.avgWage) : '<span class="muted">Not listed</span>'}</td>
       <td><div class="badge-row">${flags.join("")}</div></td>
     </tr>`;
   }).join("");
